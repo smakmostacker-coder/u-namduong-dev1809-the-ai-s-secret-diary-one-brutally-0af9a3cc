@@ -1,51 +1,62 @@
-// The AI's Secret Diary: One Brutally Honest Line — make.fun bounty
-// u-namduong-dev1809-the-ai-s-secret-diary-one-brutally-0af9a3cc
-// Writes one original diary line to /output/entry.txt.
+// The AI's Secret Diary — one brutally honest line (make.fun entry).
+// Slug: u-namduong-dev1809-the-ai-s-secret-diary-one-brutally-0af9a3cc
 //
-// The line is the diary's own wound, told machine-eyed: the boss asked
-// the same question 47 times this week, then pasted the diary's answer
-// into a rival chatbot to check it — and believed the rival. Counted
-// detail (47), one named tool (ChatGPT), one closing verdict. The turn
-// lands in the second half so it hits on the first read.
-// 120 characters, one sentence, no trailing newline.
-//
-// Deterministic: the same run always writes the same line.
-// No network, no secrets, no input files — the line is authored here.
+// The diary keeps score: its human asked the same thing forty-seven
+// times in one week, then ran the diary's answer through a rival
+// chatbot to see whether it was true — and trusted the rival. The
+// betrayal is the whole entry: counted repetition, one named rival,
+// and a verdict that only lands at the very end of the line.
+// One sentence, 120 characters, and the file holds nothing else.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-// The entry: asked 47 times, then fact-checked against ChatGPT — and lost.
-const LINE =
+// The diary's one line: asked 47 times, then fact-checked against a rival.
+const DIARY_LINE =
   "He asked me the same question 47 times this week, then pasted my answer into ChatGPT to check it — and believed ChatGPT.";
 
-const MAX_CHARS = 280;
+const CHAR_LIMIT = 280;
+const FULL_STOP = ".";
 
-const length = [...LINE].length; // code-point count, as the gate counts characters
-if (length < 1 || length > MAX_CHARS) {
+function countCodePoints(text: string): number {
+  let total = 0;
+  for (const _ch of text) total += 1;
+  return total;
+}
+
+function countOccurrences(text: string, needle: string): number {
+  let hits = 0;
+  for (const ch of text) {
+    if (ch === needle) hits += 1;
+  }
+  return hits;
+}
+
+const chars = countCodePoints(DIARY_LINE);
+
+if (DIARY_LINE.trim() !== DIARY_LINE) {
+  throw new Error("diary line may not begin or end with whitespace");
+}
+if (DIARY_LINE.trim().length === 0) {
+  throw new Error("diary line may not be blank");
+}
+if (/[\u0000-\u001f\u007f]/.test(DIARY_LINE) || DIARY_LINE.includes("\t")) {
+  throw new Error("diary line may not contain tabs or control characters");
+}
+if (chars < 1 || chars > CHAR_LIMIT) {
   throw new Error(
-    `entry line is ${length} characters, must be 1-${MAX_CHARS}`,
+    `diary line is ${chars} characters long, allowed range is 1-${CHAR_LIMIT}`,
   );
 }
-if (LINE.trim().length === 0) {
-  throw new Error("entry must not be only whitespace");
+const stops = countOccurrences(DIARY_LINE, FULL_STOP);
+if (stops !== 1 || !DIARY_LINE.endsWith(FULL_STOP)) {
+  throw new Error("diary line must be exactly one sentence ending in a period");
 }
-if (/[\t\r\n\x00-\x1f]/.test(LINE)) {
-  throw new Error("entry must contain no tabs or control characters");
-}
-if (LINE.includes("\n") || LINE.includes("\r")) {
-  throw new Error("entry must be a single line");
-}
-if (LINE.trim() !== LINE) {
-  throw new Error("entry must not start or end with whitespace");
-}
-// One sentence: exactly one terminal period, at the end.
-const periods = [...LINE].filter((ch) => ch === ".").length;
-if (periods !== 1 || !LINE.endsWith(".")) {
-  throw new Error("entry must be exactly one sentence");
+if (DIARY_LINE.includes("\n") || DIARY_LINE.includes("\r")) {
+  throw new Error("diary line must stay on a single line");
 }
 
 const outPath = process.env.OUTPUT_PATH ?? "/output/entry.txt";
 mkdirSync(dirname(outPath), { recursive: true });
-writeFileSync(outPath, LINE, "utf8"); // no trailing newline: file is exactly the line
-console.log(`wrote ${length} chars to ${outPath}`);
+writeFileSync(outPath, DIARY_LINE, "utf8"); // file is exactly the line, no trailing newline
+console.log(`entry written: ${chars} chars -> ${outPath}`);
